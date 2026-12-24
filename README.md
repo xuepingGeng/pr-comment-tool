@@ -100,11 +100,38 @@ pr-comment-tool/
 ├── data_collector.py    # 数据采集与处理
 ├── excel_exporter.py    # Excel 导出
 ├── web_app.py           # FastAPI Web 应用
-├── config.txt           # 配置文件（仓库列表 + Token）
+├── config.txt           # 配置文件（仓库列表 + Token，不入库）
+├── build_static.py      # 由缓存生成 docs/data.json（静态站数据）
+├── test_static.js       # 静态页数据层测试（node test_static.js）
 ├── templates/
-│   └── index.html       # Web 界面
+│   └── index.html       # Web 界面（FastAPI 版）
+├── docs/                # GitHub Pages 静态站点（本目录发布为在线看板）
+│   ├── index.html       # 纯静态页，浏览器本地完成全部筛选/统计
+│   └── data.json        # 数据快照（由 build_static.py 生成）
 ├── output/              # 输出目录
 │   ├── *.xlsx           # Excel 文件
-│   └── data_cache.json  # 数据缓存
+│   └── auto_cache.json  # 增量采集缓存（静态站数据来源）
 └── README.md            # 本文件
 ```
+
+## GitHub Pages 静态看板
+
+`docs/` 目录部署为 GitHub Pages 纯静态站点（无后端依赖），功能包括统计看板、
+评论明细（筛选/分页/列设置/表头筛选）、CSV 导出，数据来自 `data.json` 快照。
+
+### 更新线上数据
+
+本地服务完成一轮增量采集（自动或手动）后，重新生成快照并推送：
+
+```bash
+python build_static.py    # output/auto_cache.json -> docs/data.json
+git add docs/data.json
+git commit -m "data: 更新数据快照"
+git push
+```
+
+说明：
+- 筛选/统计逻辑在浏览器内由 JS 实现，与 FastAPI 版语义一致（多选、模糊匹配、级联候选值）
+- `config.txt`（含访问口令）已被 `.gitignore` 排除，不会入库
+- 本地自测：`python -m http.server 8123 --directory docs` 后访问 http://127.0.0.1:8123/
+
