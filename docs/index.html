@@ -981,13 +981,16 @@ async function refreshAll(){
     const ok=await loadData();
     if(ok){loadOverviewData();loadFilters();renderHead();loadDashboard();loadComments(1)}
   }catch(e){}
-  btn.disabled=false;btn.textContent=old;
+  // 明确反馈：刷新按钮变成"已刷新"，1.5s 后恢复；真实数据时间见顶部 metaInfo
+  btn.disabled=false;btn.textContent='✓ 已刷新';
+  setTimeout(()=>{btn.textContent=old},1500);
 }
 
 /* ================= 数据装载 ================= */
 async function loadData(){
   try{
-    const r=await fetch('data.json',{cache:'reload'});
+    // ?t= 时间戳穿透 CDN 缓存：推送新数据后立即点"刷新数据"即可拿到最新快照
+    const r=await fetch('data.json?t='+Date.now(),{cache:'reload'});
     if(!r.ok)throw new Error('HTTP '+r.status);
     const d=await r.json();
     DB.generated_at=d.generated_at||'';
