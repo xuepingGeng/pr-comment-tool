@@ -121,14 +121,29 @@ pr-comment-tool/
 
 ### 更新线上数据
 
-本地服务完成一轮增量采集（自动或手动）后，重新生成快照并推送：
+三种方式：
 
-```bash
-python build_static.py    # output/auto_cache.json -> docs/data.json
-git add docs/data.json
-git commit -m "data: 更新数据快照"
-git push
+| 方式 | 操作 | 说明 |
+|------|------|------|
+| 自动 | 无需操作 | Windows 计划任务"PR评论看板每日同步"每天 12:00 自动执行，数据无变化则跳过，错过时段（关机）开机后补跑 |
+| 手动 | 双击 `update_site.bat` | 交互式一键更新 |
+| 命令行 | `python build_static.py` + `git push` | 等效于脚本内部逻辑 |
+
+计划任务管理（管理员 PowerShell）：
+
+```powershell
+# 查看状态/手动触发
+Get-ScheduledTaskInfo -TaskName 'PR评论看板每日同步'
+Start-ScheduledTask -TaskName 'PR评论看板每日同步'
+# 修改时间 / 禁用 / 删除
+Set-ScheduledTask -TaskName 'PR评论看板每日同步' -Trigger (New-ScheduledTaskTrigger -Daily -At '18:00')
+Disable-ScheduledTask -TaskName 'PR评论看板每日同步'
+Unregister-ScheduledTask -TaskName 'PR评论看板每日同步'
 ```
+
+同步脚本 `sync_site_task.bat`（计划任务调用）每次运行的日志在 `output/sync_task.log`，
+只提交 `docs/data.json` 和 `output/auto_cache.json` 两个数据文件，不影响工作区其他改动；
+注意它只负责"把已有缓存推上 GitHub"，数据采集本身仍由本地 FastAPI 服务完成。
 
 说明：
 - 筛选/统计逻辑在浏览器内由 JS 实现，与 FastAPI 版语义一致（多选、模糊匹配、级联候选值）

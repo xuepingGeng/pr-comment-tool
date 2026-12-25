@@ -1,46 +1,45 @@
 @echo off
-chcp 65001 >nul 2>&1
-title æ›´æ–° PR è¯„è®ºçœ‹æ¿çº¿ä¸Šæ•°æ®
+title PR ÆÀÂÛ¿´°å - ÏßÉÏÊı¾İ¸üĞÂ
 cd /d "%~dp0"
 
 echo ============================================
-echo   PR è¯„è®ºçœ‹æ¿ - çº¿ä¸Šæ•°æ®æ›´æ–°
+echo   PR ÆÀÂÛ¿´°å - ÏßÉÏÊı¾İ¸üĞÂ
 echo ============================================
 echo.
 
-rem 1) ç”¨æœ¬åœ°æœ€æ–°ç¼“å­˜ç”Ÿæˆå¿«ç…§
+rem 1) ÓÃ±¾µØ×îĞÂ»º´æÉú³É¿ìÕÕ
 python build_static.py
 if errorlevel 1 (
-  echo [å¤±è´¥] å¿«ç…§ç”Ÿæˆå¤±è´¥ï¼Œè¯·ç¡®è®¤æœ¬åœ°æœåŠ¡å·²å®Œæˆé‡‡é›†ã€‚
+  echo [Ê§°Ü] ¿ìÕÕÉú³ÉÊ§°Ü£¬ÇëÈ·ÈÏ±¾µØ·şÎñÒÑÍê³É²É¼¯¡£
   pause
   exit /b 1
 )
 
-rem 2) æäº¤ï¼ˆæ— å˜åŒ–åˆ™è·³è¿‡æ¨é€ï¼‰
-git add docs/data.json
-git diff --cached --quiet -- docs/data.json
-if %errorlevel%==0 (
+rem 2) Ìá½»£¨ÎŞ±ä»¯ÔòÌø¹ıÍÆËÍ£©
+git add docs/data.json output/auto_cache.json
+git diff --cached --quiet HEAD -- docs/data.json output/auto_cache.json
+if not errorlevel 1 (
   echo.
-  echo çº¿ä¸Šå¿«ç…§ä¸æœ¬åœ°æ•°æ®ä¸€è‡´ï¼Œæ— éœ€æ¨é€ã€‚
+  echo ÏßÉÏ¿ìÕÕÓë±¾µØÊı¾İÒ»ÖÂ£¬ÎŞĞèÍÆËÍ¡£
   pause
   exit /b 0
 )
-git commit -m "data: æ›´æ–°æ•°æ®å¿«ç…§"
+git commit -m "data: manual sync" -- docs/data.json output/auto_cache.json
 if errorlevel 1 (
-  echo [å¤±è´¥] git commit å¤±è´¥ã€‚
+  echo [Ê§°Ü] git commit Ê§°Ü¡£
   pause
   exit /b 1
 )
 
-rem 3) æ¨é€
+rem 3) ÍÆËÍ
 git push origin main
 if errorlevel 1 (
-  echo [å¤±è´¥] æ¨é€å¤±è´¥ï¼Œè¯·æ£€æŸ¥ç½‘ç»œæˆ– gh ç™»å½•çŠ¶æ€ã€‚
+  echo [Ê§°Ü] ÍÆËÍÊ§°Ü£¬Çë¼ì²éÍøÂç»ò gh µÇÂ¼×´Ì¬¡£
   pause
   exit /b 1
 )
 
 echo.
-echo æ¨é€å®Œæˆï¼GitHub Pages çº¦ 1~2 åˆ†é’Ÿåç”Ÿæ•ˆï¼Œ
-echo æµè§ˆå™¨æ‰“å¼€ https://xuepinggeng.github.io/pr-comment-tool/ ç‚¹"åˆ·æ–°æ•°æ®"å³å¯çœ‹åˆ°æœ€æ–°å¿«ç…§ã€‚
+echo ÍÆËÍÍê³É£¡GitHub Pages Ô¼ 1~2 ·ÖÖÓºóÉúĞ§£¬
+echo ä¯ÀÀÆ÷´ò¿ª https://xuepinggeng.github.io/pr-comment-tool/ µã"Ë¢ĞÂÊı¾İ"¼´¿É¿´µ½×îĞÂ¿ìÕÕ¡£
 pause
