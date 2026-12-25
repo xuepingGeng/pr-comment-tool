@@ -131,14 +131,18 @@ body{font-family:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:li
 .bar-row .bv{width:46px;flex:none;font-size:12px;font-weight:600;color:var(--acc)}
 .bar-row .bs{width:110px;flex:none;font-size:11px;color:#9ca3af}
 .donut-wrap{display:flex;align-items:center;gap:28px;padding:8px 4px;flex-wrap:wrap}
-.donut{width:170px;height:170px;border-radius:50%;flex:none;position:relative}
-.donut .hole{position:absolute;inset:26%;background:#fff;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.donut{width:170px;height:170px;border-radius:50%;flex:none;position:relative;cursor:pointer}
+.donut .hole{position:absolute;inset:26%;background:#fff;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:default}
 .donut .hole b{font-size:24px;color:var(--txt)}
 .donut .hole span{font-size:11px;color:var(--sub)}
 .legend{display:flex;flex-direction:column;gap:10px}
 .legend .li{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--sub)}
 .legend .dot{width:11px;height:11px;border-radius:4px;flex:none}
 .legend b{color:var(--txt)}
+.legend .li.pickable{cursor:pointer;padding:5px 10px;margin:-5px -10px;border-radius:8px;transition:background .12s}
+.legend .li.pickable:hover{background:var(--acc-soft)}
+.legend .li.pickable.on{background:var(--acc-soft)}
+.legend .li.pickable.on::after{content:"✕";margin-left:8px;color:var(--acc);font-size:11px;font-weight:700}
 
 /* ===== 表头筛选/列设置 ===== */
 th .thf{display:inline-flex;align-items:center;gap:5px;cursor:pointer;padding:2px 6px;margin-left:4px;border-radius:5px;color:#94a3b8;font-size:12px;vertical-align:middle;transition:all .12s;user-select:none}
@@ -868,16 +872,33 @@ function loadDashboard(){
     prSet.add(c.repo_full_name+"\u0000"+c.pr_number);
   document.getElementById('stPrs').textContent=prSet.size;
   document.getElementById('stDocs').textContent=(d.by_doc||[]).length;
-  // 解决状态环形图
+  // 解决状态环形图（图例与环分段可点击，联动顶部"解决状态"筛选；再次点击取消）
   const total=Math.max(t.comments,1);
   const p1=t.resolved/total*100,p2=t.unresolved/total*100;
-  document.getElementById('donut').style.background=
+  const donutEl=document.getElementById('donut');
+  donutEl.style.background=
     `conic-gradient(#10b981 0 ${p1}%, #ef4444 ${p1}% ${p1+p2}%, #cbd5e1 ${p1+p2}% 100%)`;
   document.getElementById('donutTotal').textContent=t.comments;
-  document.getElementById('donutLegend').innerHTML=`
-    <div class="li"><span class="dot" style="background:#10b981"></span>已解决 <b>${t.resolved}</b>（${(t.resolved/total*100).toFixed(1)}%）</div>
-    <div class="li"><span class="dot" style="background:#ef4444"></span>未解决 <b>${t.unresolved}</b>（${(t.unresolved/total*100).toFixed(1)}%）</div>
-    <div class="li"><span class="dot" style="background:#cbd5e1"></span>状态未知 <b>${t.unknown}</b>（${(t.unknown/total*100).toFixed(1)}%）</div>`;
+  const selVals=MS.dResolved.getValues();
+  const liHtml=(color,label,val,count,pickable)=>
+    `<div class="li${pickable?' pickable':''}${pickable&&selVals.includes(val)?' on':''}"${pickable?` data-v="${val}"`:''}>
+      <span class="dot" style="background:${color}"></span>${label} <b>${count}</b>（${(count/total*100).toFixed(1)}%）</div>`;
+  document.getElementById('donutLegend').innerHTML=
+    liHtml('#10b981','已解决','已解决',t.resolved,true)+
+    liHtml('#ef4444','未解决','未解决',t.unresolved,true)+
+    liHtml('#cbd5e1','状态未知','',t.unknown,false);
+  document.querySelectorAll('#donutLegend .li.pickable').forEach(li=>
+    li.addEventListener('click',()=>pickResolved(li.dataset.v)));
+  donutEl.onclick=e=>{
+    const r=donutEl.getBoundingClientRect();
+    const x=e.clientX-r.left-r.width/2, y=e.clientY-r.top-r.height/2;
+    const dist=Math.hypot(x,y);
+    if(dist<r.width*0.26||dist>r.width*0.5)return; // 中心孔与环外区域不响应
+    let ang=Math.atan2(x,-y)*180/Math.PI; if(ang<0)ang+=360; // 从顶部起顺时针角度（与 conic-gradient 一致）
+    if(ang<p1)pickResolved('已解决');
+    else if(ang<p1+p2)pickResolved('未解决');
+    // 其余分段为"状态未知"：数据中无对应可筛值，点击不响应
+  };
   drawBar('dashDocBar',(d.by_doc||[]).slice(0,15),'doc_book',v=>MS.dDoc.select(v));
   drawBar('dashRepoBar',(d.by_repo||[]).slice(0,15),'repo_full_name',v=>MS.dRepo.select(v));
   drawBar('dashBranchBar',(d.by_branch||[]).slice(0,15),'branch',v=>MS.dBranch.select(v));
@@ -933,6 +954,11 @@ function renderPagination(total){
 }
 
 /* ================= 筛选重置 ================= */
+/* 环形图联动：点同一个值再次点击=取消筛选（toggle） */
+function pickResolved(v){
+  const cur=MS.dResolved.getValues();
+  (cur.length===1&&cur[0]===v)?MS.dResolved.clear():MS.dResolved.select(v);
+}
 function resetDashFilters(){
   [MS.dRepo,MS.dBranch,MS.dDoc,MS.dLang,MS.dAuthor,MS.dResolved].forEach(m=>m.clear());
   document.getElementById('dDateFrom').value='';
